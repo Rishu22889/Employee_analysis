@@ -1,90 +1,206 @@
-# HR Analytics Platform (IBM HR Dataset)
+# HR Analytics Platform
 
-End-to-end HR analytics system that evaluates employee productivity, engagement, attrition risk, and performance trends.
+End-to-end HR analytics system for evaluating employee productivity, engagement, attrition risk, and performance trends using machine learning.
 
-## What this project delivers
-- EDA + modeling notebook: `notebooks/hr_analytics_end_to_end.ipynb`
-- Feature engineering + predictive pipelines (XGBoost, LightGBM, Ridge, KMeans)
-- SHAP explainability for all models
-- MLflow experiment tracking + Optuna tuning
-- FastAPI service with JWT auth and endpoints:
-  - `POST /predict/attrition`
-  - `POST /predict/performance`
-  - `POST /cluster/engagement`
-  - `GET /report`
-- SQLAlchemy ORM + PostgreSQL persistence
-- Celery + Redis nightly batch scoring
-- Streamlit decision dashboard
-- Pytest unit + integration tests with coverage gate (`>80%` on core modules)
+## Overview
+
+This project provides a complete machine learning pipeline for HR analytics, from data processing to model deployment. It includes predictive models for employee attrition and performance, an interactive dashboard, and a production-ready API.
+
+## Features
+
+**Machine Learning**
+- Attrition prediction using XGBoost and LightGBM
+- Performance forecasting with Ridge Regression
+- Employee engagement clustering with KMeans
+- SHAP explainability for model interpretability
+- MLflow experiment tracking and Optuna hyperparameter tuning
+
+**API & Backend**
+- FastAPI REST API with JWT authentication
+- PostgreSQL database with SQLAlchemy ORM
+- Automated PDF report generation
+- Celery workers for batch processing
+- Redis message broker
+
+**Frontend**
+- Streamlit interactive dashboard
+- Real-time predictions
+- Data visualizations
+
+**Testing**
+- Unit and integration tests with pytest
+- Code coverage above 80% on core modules
 
 ## Dataset
-- Source file: `data/raw/WA_Fn-UseC_-HR-Employee-Attrition.csv`
-- 1,470 rows, 35 columns
-- Attrition class imbalance: ~16.12% `Yes`
-- Dataset details: `docs/dataset_card.md`
 
-## Architecture Diagram
-See `docs/architecture.mmd`.
-
-```mermaid
-flowchart LR
-    A[IBM HR CSV] --> B[Feature Engineering Pipeline]
-    B --> C[Model Training]
-    C --> D[Artifacts]
-    D --> E[FastAPI]
-    D --> F[Streamlit Dashboard]
-    E --> G[(PostgreSQL)]
-    E --> H[(Redis/Celery)]
-```
+IBM HR Analytics Employee Attrition Dataset
+- 1,470 employee records
+- 35 features including age, income, job role, satisfaction scores
+- Target: Employee attrition (16.12% attrition rate)
+- Location: `data/raw/WA_Fn-UseC_-HR-Employee-Attrition.csv`
 
 ## Project Structure
-- `src/hr_analytics/modeling`: training, tuning, explainability
-- `src/hr_analytics/api`: FastAPI app, schemas, auth, routers
-- `src/hr_analytics/dashboard`: Streamlit dashboard
-- `src/hr_analytics/workers`: Celery batch scoring
-- `tests`: unit and integration tests
-- `docs`: dataset card, architecture, Loom script, blog draft
 
-## Quickstart (local)
-1. Copy env file:
-   - `cp .env.example .env`
-2. Install dependencies:
-   - `uv sync --extra dev`
-3. Run training pipeline:
-   - `uv run python -m hr_analytics.scripts.train_models`
-4. Start API:
-   - `uv run uvicorn hr_analytics.api.main:app --reload`
-5. Start dashboard:
-   - `uv run streamlit run src/hr_analytics/dashboard/app.py`
+```
+hr-analytics-platform/
+├── src/hr_analytics/
+│   ├── api/              # FastAPI application
+│   ├── dashboard/        # Streamlit dashboard
+│   ├── modeling/         # ML training and inference
+│   ├── workers/          # Celery background tasks
+│   ├── db/              # Database models
+│   └── features/        # Feature engineering
+├── tests/               # Unit and integration tests
+├── notebooks/           # Jupyter notebooks for EDA
+├── data/               # Raw data
+└── docker-compose.yml  # Docker orchestration
+```
 
-## Docker setup
-- Start full stack:
-  - `docker-compose up --build`
+## Quick Start
 
-Services:
-- FastAPI: `http://localhost:8000`
-- Streamlit: `http://localhost:8501`
-- PostgreSQL: `localhost:5432`
-- Redis: `localhost:6379`
+### Using Docker (Recommended)
+
+1. Clone the repository and set up environment:
+```bash
+git clone <repository-url>
+cd hr-analytics-platform
+cp .env.example .env
+```
+
+2. Start all services:
+```bash
+docker-compose up --build
+```
+
+3. Train the models:
+```bash
+docker exec hr_analytics_api python -m hr_analytics.scripts.train_models
+```
+
+4. Access the applications:
+- Dashboard: http://localhost:8501
+- API Documentation: http://localhost:8000/docs
+- API: http://localhost:8000
+
+### Local Development
+
+Requirements: Python 3.11+, PostgreSQL, Redis
+
+1. Install dependencies:
+```bash
+pip install uv
+uv sync --extra dev
+```
+
+2. Set up environment:
+```bash
+cp .env.example .env
+# Edit .env with your database and Redis URLs
+```
+
+3. Train models:
+```bash
+uv run python -m hr_analytics.scripts.train_models
+```
+
+4. Start services (in separate terminals):
+```bash
+# API
+uv run uvicorn hr_analytics.api.main:app --reload
+
+# Dashboard
+uv run streamlit run src/hr_analytics/dashboard/app.py
+
+# Celery Worker
+uv run celery -A hr_analytics.workers.celery_app.celery_app worker -l info
+
+# Celery Beat
+uv run celery -A hr_analytics.workers.celery_app.celery_app beat -l info
+```
+
+## API Usage
+
+### Authentication
+
+Get an access token:
+```bash
+curl -X POST "http://localhost:8000/token" \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin123"}'
+```
+
+### Making Predictions
+
+Use the token in your requests:
+```bash
+curl -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -X POST "http://localhost:8000/predict/attrition" \
+  -d '{
+    "Age": 35,
+    "MonthlyIncome": 5000,
+    "YearsAtCompany": 5,
+    ...
+  }'
+```
+
+### Available Endpoints
+
+- `POST /token` - Get authentication token
+- `POST /predict/attrition` - Predict employee attrition risk
+- `POST /predict/performance` - Predict employee performance score
+- `POST /cluster/engagement` - Cluster employees by engagement level
+- `GET /report` - Generate workforce analytics PDF report
+
+## Docker Services
+
+| Service | Port | Description |
+|---------|------|-------------|
+| API | 8000 | FastAPI backend |
+| Dashboard | 8501 | Streamlit UI |
+| PostgreSQL | 5433 | Database |
+| Redis | 6380 | Message broker |
+| Celery Worker | - | Background tasks |
+| Celery Beat | - | Task scheduler |
 
 ## Testing
-- Run test suite:
-  - `uv run pytest`
 
-## API usage
-1. Get token:
-   - `POST /token` with JSON:
-     - `{"username":"admin","password":"admin123"}`
-2. Pass bearer token to prediction/report endpoints.
+Run the test suite:
+```bash
+uv run pytest
+```
 
-## Workforce report endpoint
-- `GET /report` generates PDF at `artifacts/reports/workforce_analytics_report.pdf`.
+Run with coverage report:
+```bash
+uv run pytest --cov=hr_analytics --cov-report=html
+```
 
-## Portfolio assets
-- Loom script: `docs/loom_script.md`
-- Demo GIF checklist: `docs/demo_gif_instructions.md`
-- Blog draft: `docs/blog_post.md`
+## Development
 
-## Notes
-- Monthly trend uses a synthetic timeline because IBM HR data is a static snapshot.
-- For full production security, rotate secrets and replace demo user management.
+### Code Quality
+
+Linting and formatting:
+```bash
+uv run ruff check .
+uv run ruff format .
+```
+
+### Makefile Commands
+
+```bash
+make install    # Install dependencies
+make train      # Train models
+make api        # Start API server
+make dashboard  # Start dashboard
+make test       # Run tests
+```
+
+## Documentation
+
+- Dataset details: `docs/dataset_card.md`
+
+## Acknowledgments
+
+- IBM HR Analytics Dataset
+- FastAPI, Streamlit, and the Python ML ecosystem
+- MLflow and Optuna for experiment tracking
