@@ -1,0 +1,75 @@
+services:
+  api:
+    build: .
+    container_name: hr_analytics_api
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+      - redis
+    volumes:
+      - ./:/app
+    command: uvicorn hr_analytics.api.main:app --host 0.0.0.0 --port 8000 --reload
+
+  worker:
+    build: .
+    container_name: hr_analytics_worker
+    env_file:
+      - .env
+    depends_on:
+      - api
+      - redis
+      - db
+    volumes:
+      - ./:/app
+    command: celery -A hr_analytics.workers.celery_app.celery_app worker -l info
+
+  beat:
+    build: .
+    container_name: hr_analytics_beat
+    env_file:
+      - .env
+    depends_on:
+      - worker
+      - redis
+      - db
+    volumes:
+      - ./:/app
+    command: celery -A hr_analytics.workers.celery_app.celery_app beat -l info
+
+  dashboard:
+    build: .
+    container_name: hr_analytics_dashboard
+    env_file:
+      - .env
+    ports:
+      - "8501:8501"
+    depends_on:
+      - api
+    volumes:
+      - ./:/app
+    command: streamlit run src/hr_analytics/dashboard/app.py --server.address 0.0.0.0 --server.port 8501
+
+  db:
+    image: postgres:15
+    container_name: hr_analytics_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: hr_analytics
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+    container_name: hr_analytics_redis
+    ports:
+      - "6380:6379"
+
+volumes:
+  postgres_data:

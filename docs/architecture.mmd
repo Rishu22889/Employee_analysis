@@ -1,0 +1,13 @@
+flowchart LR
+    A[IBM HR CSV] --> B[Feature Engineering Pipeline]
+    B --> C[Model Training]
+    C --> C1[XGBoost/LightGBM Attrition]
+    C --> C2[Ridge Performance]
+    C --> C3[KMeans Engagement]
+    C --> D[Artifacts: Models + SHAP + Dashboard Dataset]
+    D --> E[FastAPI]
+    D --> F[Streamlit Dashboard]
+    E --> G[(PostgreSQL)]
+    E --> H[(Redis)]
+    H --> I[Celery Worker + Beat]
+    I --> G
